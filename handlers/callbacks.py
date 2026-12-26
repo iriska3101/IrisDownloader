@@ -151,18 +151,13 @@ async def handle_download_choice(
                     "Отправляю файлы…"
                 )
 
-                await send_media_albums(
+                delivery = await send_media_albums(
                     message,
                     media_files,
                 )
 
                 await indicator.stop()
-
-                await message.edit_text(
-                    "⬇️ IriSSave\n\n"
-                    "✅ Публикация успешно скачана — "
-                    f"{len(media_files)} файл(ов)."
-                )
+                await delivery.show(message)
 
             elif query.data == "download_audio":
                 await indicator.change_text(
