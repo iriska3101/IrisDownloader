@@ -8,6 +8,7 @@ from telegram import Message
 
 from services.tiktok_api_fallback import download_tiktok_via_tikwm
 from services.video_progress import download_video_with_progress
+from utils.audio_probe import audio_notice, probe_audio
 from utils.progress import DownloadProgress
 from utils.retry import run_with_retry
 
@@ -234,9 +235,13 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
     if not video_path.exists():
         raise FileNotFoundError("Скачанный видеофайл не найден")
 
+    notice = ""
     if "instagram.com" in lowered_url:
         await message.edit_text("⬇️ IriSSave\n\n⚙️ Подготавливаю видео…")
         video_path = await asyncio.to_thread(_prepare_instagram_video, video_path)
+        audio_status = await asyncio.to_thread(probe_audio, video_path)
+        print(f"INSTAGRAM AUDIO PROBE: status={audio_status}", flush=True)
+        notice = audio_notice(audio_status)
 
     video_width, video_height = await asyncio.to_thread(
         _probe_video_dimensions,
@@ -253,7 +258,7 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
                 message.reply_video(
                     video=video_file,
                     filename=video_path.name,
-                    caption="⬇️ Скачано через IriSSave",
+                    caption="⬇️ Скачано через IriSSave" + (f"\n\n{notice}" if notice else ""),
                     supports_streaming=True,
                     width=video_width,
                     height=video_height,
@@ -269,5 +274,5 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
         raise RuntimeError("Telegram слишком долго отправлял видео") from error
 
     print("VIDEO HANDLER: видео отправлено", flush=True)
-    await message.edit_text("⬇️ IriSSave\n\n✅ Готово")
+    await message.edit_text("⬇️ IriSSave\n\n✅ Готово" + (f"\n\n{notice}" if notice else ""))
     print("VIDEO HANDLER: обработка полностью завершена", flush=True)
