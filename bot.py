@@ -21,7 +21,6 @@ from handlers.callbacks import (
     handle_search_choice,
 )
 from handlers.messages import start
-from handlers.delivery_test import delivery_test
 from handlers.text import handle_text
 from services.diagnostics import (
     get_debug_token,
@@ -147,7 +146,6 @@ def main() -> None:
     )
 
     application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("test", delivery_test, block=False))
     application.add_handler(
         MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text)
     )
