@@ -11,6 +11,7 @@ from telegram import (
 from telegram.error import NetworkError, TimedOut
 
 from services.downloader import AudioMetadata
+from utils.delivery_status import DeliveryReport
 
 
 _IMAGE_EXTENSIONS = {
@@ -105,7 +106,7 @@ async def _send_with_retry(
 async def send_media_albums(
     message: Message,
     media_paths: list[Path],
-) -> None:
+) -> DeliveryReport:
     """
     Отправляет фотографии и видео
     альбомами по 10 элементов.
@@ -122,10 +123,9 @@ async def send_media_albums(
         )
     ]
 
+    report = DeliveryReport(skipped=len(media_paths) - len(valid_paths))
     if not valid_paths:
-        raise RuntimeError(
-            "Нет файлов для отправки."
-        )
+        return report
 
     for start_index in range(
         0,
@@ -160,9 +160,10 @@ async def send_media_albums(
                         pool_timeout=_MEDIA_POOL_TIMEOUT,
                     )
 
-            await _send_with_retry(
+            await report.attempt(
                 send_single,
-                label=f"single {path.name}",
+                count=1,
+                label=f"single {chunk_number}",
             )
             continue
 
@@ -197,13 +198,13 @@ async def send_media_albums(
                     pool_timeout=_MEDIA_POOL_TIMEOUT,
                 )
 
-        await _send_with_retry(
+        await report.attempt(
             send_group,
-            label=(
-                f"album {chunk_number} "
-                f"({len(chunk)} files)"
-            ),
+            count=len(chunk),
+            label=f"album {chunk_number}",
         )
+
+    return report
 
 
 async def send_photo_albums(
@@ -263,3 +264,4 @@ async def send_mp3(
         send_audio,
         label=f"audio {mp3_path.name}",
     )
+
