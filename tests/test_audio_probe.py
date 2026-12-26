@@ -66,8 +66,6 @@ class AudioProbeTests(unittest.TestCase):
                              "services.video_progress", "utils.progress", "utils.retry"):
                     modules[name] = ModuleType(name)
                 modules["telegram"].Message = object
-                from telegram import InputFile
-                modules["telegram"].InputFile = InputFile
                 modules["services.tiktok_api_fallback"].download_tiktok_via_tikwm = Mock()
                 modules["services.video_progress"].download_video_with_progress = Mock()
                 progress = Mock(start=AsyncMock(), stop=AsyncMock(), hook=Mock())
