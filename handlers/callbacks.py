@@ -3,7 +3,6 @@ import tempfile
 from pathlib import Path
 
 from telegram import Update
-from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
 from handlers.media import (
@@ -70,19 +69,6 @@ def build_error_details(
     return details
 
 
-async def _answer_download_query(query, *args, **kwargs) -> bool:
-    try:
-        await query.answer(*args, **kwargs)
-        return True
-    except BadRequest as error:
-        # Telegram refuses old callback IDs after a long previous task.
-        # Do not start a second download from a stale selection.
-        if "query is too old" in str(error).lower() or "query id is invalid" in str(error).lower():
-            print("VIDEO DELIVERY: expired callback ignored", flush=True)
-            return False
-        raise
-
-
 async def handle_download_choice(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -108,14 +94,13 @@ async def handle_download_choice(
     )
 
     if task_key in active_tasks:
-        await _answer_download_query(query,
+        await query.answer(
             "Загрузка уже выполняется ⏳",
             show_alert=True,
         )
         return
 
-    if not await _answer_download_query(query):
-        return
+    await query.answer()
 
     url = context.user_data.get(
         f"url_{message.message_id}"
