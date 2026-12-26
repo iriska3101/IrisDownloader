@@ -22,6 +22,7 @@ from handlers.callbacks import (
 )
 from handlers.messages import start
 from handlers.delivery_test import delivery_test
+from utils.bot_request import new_bot_request
 from handlers.text import handle_text
 from services.diagnostics import (
     get_debug_token,
@@ -142,6 +143,7 @@ def main() -> None:
     application = (
         Application.builder()
         .token(BOT_TOKEN)
+        .request(new_bot_request())
         .post_init(_post_init)
         .build()
     )
