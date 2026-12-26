@@ -9,7 +9,6 @@ from telegram import Message
 from services.tiktok_api_fallback import download_tiktok_via_tikwm
 from services.video_progress import download_video_with_progress
 from utils.progress import DownloadProgress
-from utils.delivery_status import DeliveryReport
 from utils.retry import run_with_retry
 
 
@@ -248,11 +247,9 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
     await message.edit_text("⬇️ IriSSave\n\n📤 Отправляю видео…")
     print("VIDEO HANDLER: начинаю отправку видео", flush=True)
 
-    delivery = DeliveryReport()
-
-    async def send_video() -> object:
+    try:
         with video_path.open("rb") as video_file:
-            return await asyncio.wait_for(
+            await asyncio.wait_for(
                 message.reply_video(
                     video=video_file,
                     filename=video_path.name,
@@ -267,8 +264,10 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
                 ),
                 timeout=360,
             )
+    except asyncio.TimeoutError as error:
+        print("VIDEO HANDLER: отправка видео превысила 360 секунд", flush=True)
+        raise RuntimeError("Telegram слишком долго отправлял видео") from error
 
-    await delivery.attempt(send_video, count=1, label="video")
-    await delivery.show(message)
+    print("VIDEO HANDLER: видео отправлено", flush=True)
+    await message.edit_text("⬇️ IriSSave\n\n✅ Готово")
     print("VIDEO HANDLER: обработка полностью завершена", flush=True)
-
