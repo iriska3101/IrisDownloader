@@ -9,7 +9,6 @@ from telegram import Message
 from services.tiktok_api_fallback import download_tiktok_via_tikwm
 from services.video_progress import download_video_with_progress
 from utils.audio_probe import audio_notice, probe_audio
-from utils.video_delivery import send_local_video
 from utils.progress import DownloadProgress
 from utils.retry import run_with_retry
 
@@ -249,5 +248,31 @@ async def process_video_download(message: Message, url: str, folder: str) -> Non
         video_path,
     )
 
-    await send_local_video(message, video_path, video_width, video_height, notice)
+    print("VIDEO HANDLER: меняю сообщение на «Отправляю»", flush=True)
+    await message.edit_text("⬇️ IriSSave\n\n📤 Отправляю видео…")
+    print("VIDEO HANDLER: начинаю отправку видео", flush=True)
+
+    try:
+        with video_path.open("rb") as video_file:
+            await asyncio.wait_for(
+                message.reply_video(
+                    video=video_file,
+                    filename=video_path.name,
+                    caption="⬇️ Скачано через IriSSave" + (f"\n\n{notice}" if notice else ""),
+                    supports_streaming=True,
+                    width=video_width,
+                    height=video_height,
+                    write_timeout=300,
+                    read_timeout=300,
+                    connect_timeout=60,
+                    pool_timeout=60,
+                ),
+                timeout=360,
+            )
+    except asyncio.TimeoutError as error:
+        print("VIDEO HANDLER: отправка видео превысила 360 секунд", flush=True)
+        raise RuntimeError("Telegram слишком долго отправлял видео") from error
+
+    print("VIDEO HANDLER: видео отправлено", flush=True)
+    await message.edit_text("⬇️ IriSSave\n\n✅ Готово" + (f"\n\n{notice}" if notice else ""))
     print("VIDEO HANDLER: обработка полностью завершена", flush=True)
