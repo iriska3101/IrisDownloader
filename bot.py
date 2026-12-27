@@ -171,7 +171,7 @@ def main() -> None:
         port=PORT,
         url_path=WEBHOOK_PATH,
         webhook_url=WEBHOOK_URL,
-        drop_pending_updates=True,
+        drop_pending_updates=False,  # Preserve commands sent during Render cold start.
     )
 
 
