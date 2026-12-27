@@ -2,8 +2,6 @@
 import asyncio
 from pathlib import Path
 from uuid import uuid4
-from time import monotonic
-from utils.upload_trace import mark, trace_upload
 
 from telegram import InputFile
 from telegram.error import BadRequest, NetworkError, TelegramError
@@ -22,12 +20,9 @@ async def send_local_video(message, path: Path, width=None, height=None, notice=
     prefix = "⬇️ IriSSave\n\n"
     suffix = f"\n\nНомер задания: {job_id}"
     print(f"VIDEO DELIVERY {job_id}: start bytes={path.stat().st_size}", flush=True)
-    status_started = monotonic()
-    mark(job_id, status_started, "status_edit_start")
     await _edit_status(message, prefix + "📤 Отправляю видео…" + suffix, job_id)
-    mark(job_id, status_started, "status_edit_end")
     try:
-        with trace_upload(job_id), path.open("rb") as file:
+        with path.open("rb") as file:
             # Documented PTB streaming API: keep the handle alive until the
             # request completes. HTTPX reads bounded chunks instead of one buffer.
             response = await asyncio.wait_for(
