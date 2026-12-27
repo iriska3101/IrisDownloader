@@ -12,8 +12,8 @@ import imageio_ffmpeg
 from telegram.ext import ContextTypes
 from utils.video_delivery import send_local_video
 
-_TOKEN_HASH = "2e520d254ec24dc06badc02219f150700f7487a1b1da9264727b8464907772e4"
-_EXPIRES = 1798326000
+_TOKEN_HASH = "5abb8a88a42b5b8a2e0e155a8b17a9f8300db6fc3f294c58d6ab6bcc82f09432"
+_EXPIRES = 1798366784
 _LARGE_BYTES = 17_786_865
 _used = False
 
@@ -47,13 +47,7 @@ def make_fixtures(folder: Path):
         f.write(data)
         f.write(struct.pack(">I4s", pad, b"free"))
         f.truncate(_LARGE_BYTES)
-    medium = folder / 'diagnostic-medium.mp4'
-    medium_size = 4_756_449
-    with medium.open('wb') as f:
-        f.write(data)
-        f.write(struct.pack('>I4s', medium_size-len(data), b'free'))
-        f.truncate(medium_size)
-    return big, medium
+    return big
 
 
 async def delivery_test(update, context: ContextTypes.DEFAULT_TYPE):
@@ -69,16 +63,15 @@ async def delivery_test(update, context: ContextTypes.DEFAULT_TYPE):
     print("CONNECTION TEST: authorized start", flush=True)
     try:
         with tempfile.TemporaryDirectory(prefix="irissave-test-") as tmp:
-            big, medium = await asyncio.to_thread(make_fixtures, Path(tmp))
-            for label, path in (("large", big), ("medium", medium)):
-                m = await message.reply_text(f"🧪 Тестовый ролик: {path.stat().st_size:,} байт.")
-                result = await send_local_video(m, path, width=160, height=160,
-                    notice="Синтетический тестовый ролик без звука.")
-                print(f"CONNECTION TEST: {label} result={result}", flush=True)
-                if result != "confirmed":
-                    await message.reply_text("Тест остановлен: Telegram не подтвердил доставку. Повтора не будет.")
-                    return
-            await message.reply_text("✅ Оба тестовых файла подтверждены Telegram.")
+            path = await asyncio.to_thread(make_fixtures, Path(tmp))
+            m = await message.reply_text(f"🧪 Тестовый ролик: {path.stat().st_size:,} байт.")
+            result = await send_local_video(m, path, width=160, height=160,
+                notice="Синтетический тестовый ролик без звука.")
+            print(f"CONNECTION TEST: large result={result}", flush=True)
+            if result == "confirmed":
+                await message.reply_text("✅ Тестовый файл подтверждён Telegram.")
+            else:
+                await message.reply_text("Тест остановлен: Telegram не подтвердил доставку. Повтора не будет.")
     except Exception as exc:
         print(f"CONNECTION TEST: error {type(exc).__name__}", flush=True)
         await message.reply_text("Диагностика прервана. Подробности в журнале.")
