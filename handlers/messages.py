@@ -9,6 +9,7 @@ async def start(
     if update.message is None:
         return
 
+    print("WAKE START: received", flush=True)
     await update.message.reply_text(
         "Привет! 👋\n\n"
         "Отправь мне ссылку, а затем выбери:\n"
@@ -16,3 +17,4 @@ async def start(
         "🎵 скачать звук в MP3\n"
         "🖼 скачать фотографии"
     )
+    print("WAKE START: greeting_confirmed", flush=True)
